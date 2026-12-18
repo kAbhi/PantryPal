@@ -343,7 +343,7 @@ PantryPal/
 ## Implementation Sub-Tasks
 
 ### Sub-Task 1 — Repository & Project Scaffolding
-**Status:** `[ ] pending`
+**Status:** `[x] done`
 
 **Intent:** Set up the monorepo structure, install dependencies, and configure tooling so both frontend and backend can be developed and run locally.
 
@@ -368,7 +368,7 @@ PantryPal/
 ---
 
 ### Sub-Task 2 — GitHub Storage Adapter (Backend)
-**Status:** `[ ] pending`
+**Status:** `[x] done`
 
 **Intent:** Build the reusable `github.js` service that all data access goes through. This is the most critical infrastructure piece — all CRUD operations depend on it.
 
@@ -390,7 +390,7 @@ PantryPal/
 ---
 
 ### Sub-Task 3 — Auth Service & Routes (Backend)
-**Status:** `[ ] pending`
+**Status:** `[x] done`
 
 **Intent:** Implement user registration, login, logout, and session verification using the GitHub storage adapter.
 
@@ -414,7 +414,7 @@ PantryPal/
 ---
 
 ### Sub-Task 4 — Pantry Service & Routes (Backend)
-**Status:** `[ ] pending`
+**Status:** `[x] done`
 
 **Intent:** Implement all pantry CRUD endpoints including the bulk-create endpoint used by the onboarding flow.
 
@@ -436,7 +436,7 @@ PantryPal/
 ---
 
 ### Sub-Task 5 — Next.js Foundation & Auth Pages (Frontend)
-**Status:** `[ ] pending`
+**Status:** `[x] done`
 
 **Intent:** Set up the frontend foundation: shared types, the API client, route protection middleware, and the auth screens (Landing, Register, Login).
 
@@ -461,7 +461,7 @@ PantryPal/
 ---
 
 ### Sub-Task 6 — Guided Onboarding Flow (Frontend)
-**Status:** `[ ] pending`
+**Status:** `[x] done`
 
 **Intent:** Build the category-stepper onboarding screen that lets a new user quickly seed their pantry.
 
@@ -486,7 +486,7 @@ PantryPal/
 ---
 
 ### Sub-Task 7 — Pantry Dashboard & Item Management (Frontend)
-**Status:** `[ ] pending`
+**Status:** `[x] done`
 
 **Intent:** Build the main pantry dashboard and all item interaction surfaces (add, edit, status update, delete).
 
@@ -512,7 +512,7 @@ PantryPal/
 ---
 
 ### Sub-Task 8 — Deployment Configuration
-**Status:** `[ ] pending`
+**Status:** `[x] done`
 
 **Intent:** Configure both apps for production deployment on Vercel (frontend) and Render (backend).
 

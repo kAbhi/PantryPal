@@ -10,6 +10,7 @@ const requireAuth = require('../middleware/auth');
 const router = Router();
 
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 days in ms
+const isProduction = process.env.NODE_ENV === 'production';
 
 function signToken(user) {
   return jwt.sign(
@@ -20,7 +21,12 @@ function signToken(user) {
 }
 
 function setAuthCookie(res, token) {
-  res.cookie('token', token, { httpOnly: true, maxAge: COOKIE_MAX_AGE });
+  res.cookie('token', token, {
+    httpOnly: true,
+    maxAge: COOKIE_MAX_AGE,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+  });
 }
 
 // POST /api/auth/register
@@ -97,7 +103,7 @@ router.post('/login', async (req, res, next) => {
 
 // POST /api/auth/logout
 router.post('/logout', (_req, res) => {
-  res.clearCookie('token');
+  res.clearCookie('token', { httpOnly: true, secure: isProduction, sameSite: isProduction ? 'none' : 'lax' });
   return res.status(200).json({ message: 'Logged out successfully' });
 });
 

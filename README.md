@@ -96,3 +96,44 @@ The `data/` directory holds the JSON source-of-truth files. They are read and wr
 - `data/pantries.json` — array of pantry items (all users combined, filtered by `userId` at query time)
 
 > **Note:** Concurrent writes can cause race conditions. This is acceptable for single-user personal use.
+
+## Deployment
+
+### GitHub PAT Setup
+
+1. Go to **GitHub Settings → Developer Settings → Personal Access Tokens → Fine-grained tokens**
+2. Create a new token scoped to **this repository only**
+3. Grant **Read and Write** access to **Contents**
+4. Copy the token — you'll use it as `GITHUB_PAT` on Render
+
+### Backend (Render)
+
+1. Create a new **Web Service** on [Render](https://render.com) pointing to this repository
+2. Set the **Root Directory** to `backend/`
+3. Build command: `npm install`
+4. Start command: `node src/index.js`
+5. Set the following environment variables:
+
+| Variable | Value |
+|---|---|
+| `GITHUB_PAT` | Your fine-grained PAT from the step above |
+| `GITHUB_OWNER` | GitHub username or org that owns this repo |
+| `GITHUB_REPO` | Repository name (e.g. `PantryPal`) |
+| `GITHUB_BRANCH` | `main` |
+| `JWT_SECRET` | A long random string (e.g. `openssl rand -hex 32`) |
+| `FRONTEND_URL` | Your Vercel frontend URL (set after deploying frontend) |
+
+> The `backend/render.yaml` file documents this configuration for reference; Render will also detect it automatically when using Infrastructure as Code.
+
+### Frontend (Vercel)
+
+1. Import this repository on [Vercel](https://vercel.com)
+2. Set the **Root Directory** to `frontend/`
+3. Set the following environment variable:
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Your Render backend URL (e.g. `https://pantrypal-backend.onrender.com`) |
+
+> Copy `frontend/.env.example` to `frontend/.env.local` for local development and fill in `NEXT_PUBLIC_API_URL=http://localhost:3001`.
+
