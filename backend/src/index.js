@@ -12,11 +12,17 @@ const pantryRoutes = require('./routes/pantry');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// CORS — allow requests from the configured frontend origin
+// CORS — allow cross-origin requests from the configured frontend origin.
+// credentials:true is required so the browser sends the HttpOnly auth cookie.
+// The origin is restricted to FRONTEND_URL (never a wildcard) because a wildcard
+// origin is incompatible with credentials and would reject pre-flight requests.
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    exposedHeaders: ['Set-Cookie'],
   })
 );
 
