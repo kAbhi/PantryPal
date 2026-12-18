@@ -9,7 +9,7 @@ A mobile-first grocery inventory management web app. Track your pantry items by 
 | Frontend | Next.js 14 (App Router, TypeScript, Tailwind CSS) — deployed on Vercel |
 | Backend | Node.js + Express (plain JavaScript) — deployed on Render |
 | Storage | JSON files in a GitHub repo via the GitHub Contents REST API |
-| Auth | JWT in HTTP-only cookies; passwords hashed with bcrypt |
+| Auth | JWT in HTTP-only cookies (backend) + readable session cookie (Edge middleware); passwords hashed with bcrypt |
 
 ## Project Structure
 
@@ -129,11 +129,12 @@ The `data/` directory holds the JSON source-of-truth files. They are read and wr
 
 1. Import this repository on [Vercel](https://vercel.com)
 2. Set the **Root Directory** to `frontend/`
-3. Set the following environment variable:
+3. Set the following environment variables:
 
 | Variable | Value |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | Your Render backend URL (e.g. `https://pantrypal-backend.onrender.com`) |
+| `JWT_SECRET` | **Must be the exact same value** as `JWT_SECRET` on Render — used by the Edge proxy to verify session cookies without a network call. Never prefix with `NEXT_PUBLIC_`. |
 
-> Copy `frontend/.env.example` to `frontend/.env.local` for local development and fill in `NEXT_PUBLIC_API_URL=http://localhost:3001`.
+> Copy `frontend/.env.example` to `frontend/.env.local` for local development and fill in both `NEXT_PUBLIC_API_URL=http://localhost:3001` and `JWT_SECRET=<same value as backend .env>`.
 

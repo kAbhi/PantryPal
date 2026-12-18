@@ -14,15 +14,27 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 function signToken(user) {
   return jwt.sign(
-    { id: user.id, name: user.name, phone: user.phone },
+    { id: user.id, name: user.name, phone: user.phone, onboardingComplete: user.onboardingComplete },
     process.env.JWT_SECRET,
     { expiresIn: '7d' }
   );
 }
 
+// HttpOnly cookie read by the backend requireAuth middleware.
 function setAuthCookie(res, token) {
   res.cookie('token', token, {
     httpOnly: true,
+    maxAge: COOKIE_MAX_AGE,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+  });
+}
+
+// Readable (non-httpOnly) cookie read by the Next.js Edge middleware on Vercel.
+// Contains the same signed JWT as `token` — tamper-evident but accessible to JS.
+function setSessionCookie(res, token) {
+  res.cookie('session', token, {
+    httpOnly: false,
     maxAge: COOKIE_MAX_AGE,
     secure: isProduction,
     sameSite: isProduction ? 'none' : 'lax',
@@ -52,6 +64,7 @@ router.post('/register', async (req, res, next) => {
     const user = await createUser({ name, phone, password });
     const token = signToken(user);
     setAuthCookie(res, token);
+    setSessionCookie(res, token);
 
     return res.status(201).json({
       user: {
@@ -87,6 +100,7 @@ router.post('/login', async (req, res, next) => {
 
     const token = signToken(user);
     setAuthCookie(res, token);
+    setSessionCookie(res, token);
 
     return res.status(200).json({
       user: {
@@ -103,7 +117,8 @@ router.post('/login', async (req, res, next) => {
 
 // POST /api/auth/logout
 router.post('/logout', (_req, res) => {
-  res.clearCookie('token', { httpOnly: true, secure: isProduction, sameSite: isProduction ? 'none' : 'lax' });
+  res.clearCookie('token',   { httpOnly: true,  secure: isProduction, sameSite: isProduction ? 'none' : 'lax' });
+  res.clearCookie('session', { httpOnly: false, secure: isProduction, sameSite: isProduction ? 'none' : 'lax' });
   return res.status(200).json({ message: 'Logged out successfully' });
 });
 
@@ -130,7 +145,12 @@ router.get('/me', requireAuth, async (req, res, next) => {
 // POST /api/auth/complete-onboarding
 router.post('/complete-onboarding', requireAuth, async (req, res, next) => {
   try {
-    await updateUser(req.user.id, { onboardingComplete: true });
+    const updatedUser = await updateUser(req.user.id, { onboardingComplete: true });
+    // Re-sign and re-set both cookies so the Edge middleware session cookie
+    // immediately reflects onboardingComplete: true without requiring a new login.
+    const token = signToken(updatedUser);
+    setAuthCookie(res, token);
+    setSessionCookie(res, token);
     return res.status(200).json({ message: 'Onboarding complete' });
   } catch (err) {
     return next(err);
