@@ -21,3 +21,6 @@ build/
 .idea/
 *.iml
 .vscode/
+
+# Manual smoke test scripts (not for source control)
+backend/test-github.js
