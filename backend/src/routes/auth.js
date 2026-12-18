@@ -4,7 +4,7 @@ const { Router } = require('express');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 
-const { findByPhone, findById, createUser } = require('../services/users');
+const { findByPhone, findById, createUser, updateUser } = require('../services/users');
 const requireAuth = require('../middleware/auth');
 
 const router = Router();
@@ -116,6 +116,16 @@ router.get('/me', requireAuth, async (req, res, next) => {
         onboardingComplete: user.onboardingComplete,
       },
     });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/auth/complete-onboarding
+router.post('/complete-onboarding', requireAuth, async (req, res, next) => {
+  try {
+    await updateUser(req.user.id, { onboardingComplete: true });
+    return res.status(200).json({ message: 'Onboarding complete' });
   } catch (err) {
     return next(err);
   }

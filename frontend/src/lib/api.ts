@@ -96,6 +96,14 @@ export async function deleteItem(id: string): Promise<void> {
   return handleResponse<void>(res);
 }
 
+export async function completeOnboarding(): Promise<void> {
+  const res = await fetch(`${BASE_URL}/api/auth/complete-onboarding`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  return handleResponse<void>(res);
+}
+
 export async function bulkAddItems(
   items: Array<Omit<PantryItem, 'id' | 'userId' | 'updatedAt'>>,
 ): Promise<{ items: PantryItem[] }> {
