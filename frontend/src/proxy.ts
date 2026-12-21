@@ -1,7 +1,7 @@
 import { jwtVerify } from 'jose';
 import { NextRequest, NextResponse } from 'next/server';
 
-const secret = new TextEncoder().encode(process.env.JWT_SECRET);
+const secret1 = new TextEncoder().encode(process.env.JWT_SECRET);
 
 /**
  * Edge middleware — runs on Vercel before every request to /pantry/* and /onboarding/*.
@@ -19,15 +19,17 @@ export async function proxy(request: NextRequest) {
   const sessionToken = request.cookies.get('session')?.value;
 
   if (!sessionToken) {
+    console.log('[proxy] No session cookie found on', request.nextUrl.pathname);
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
   let payload: { onboardingComplete?: boolean };
   try {
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET);
     const { payload: verified } = await jwtVerify(sessionToken, secret);
     payload = verified as typeof payload;
-  } catch {
-    // Expired or tampered token
+  } catch (err) {
+    console.error('[proxy] jwtVerify failed:', err);
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
