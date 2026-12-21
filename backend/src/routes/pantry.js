@@ -82,32 +82,92 @@ router.post('/bulk', async (req, res, next) => {
   }
 });
 
-// PUT /:id — update an item (partial update)
+/**
+ * Validate and build a fields object from the request body.
+ * Returns { fields, error } — error is a string if validation fails, otherwise null.
+ * When quantity is updated and no explicit status is provided, applies the
+ * low-stock auto-transition rule:
+ *   quantity <= LOW_STOCK_THRESHOLD && current status is 'in-use'  →  status = 'running-low'
+ *   quantity >  LOW_STOCK_THRESHOLD && current status is 'running-low' →  status = 'in-use'
+ * currentStatus must be passed when quantity is being updated so the rule can
+ * evaluate against the item's existing state.
+ */
+const LOW_STOCK_THRESHOLD = 2;
+
+function buildUpdateFields(body, currentStatus) {
+  const { name, category, quantity, unit, status } = body;
+  const fields = {};
+
+  if (name !== undefined) fields.name = name;
+
+  if (category !== undefined) {
+    if (!VALID_CATEGORIES.includes(category)) {
+      return { fields: null, error: `category must be one of: ${VALID_CATEGORIES.join(', ')}` };
+    }
+    fields.category = category;
+  }
+
+  if (quantity !== undefined) {
+    if (isNaN(Number(quantity)) || Number(quantity) <= 0) {
+      return { fields: null, error: 'quantity must be a positive number' };
+    }
+    fields.quantity = Number(quantity);
+
+    // Auto-transition status when no explicit status override is sent.
+    if (status === undefined) {
+      const qty = Number(quantity);
+      if (qty <= LOW_STOCK_THRESHOLD && currentStatus === 'in-use') {
+        fields.status = 'running-low';
+      } else if (qty > LOW_STOCK_THRESHOLD && currentStatus === 'running-low') {
+        fields.status = 'in-use';
+      }
+    }
+  }
+
+  if (unit !== undefined) fields.unit = unit;
+
+  if (status !== undefined) {
+    if (!VALID_STATUSES.includes(status)) {
+      return { fields: null, error: `status must be one of: ${VALID_STATUSES.join(', ')}` };
+    }
+    fields.status = status;
+  }
+
+  return { fields, error: null };
+}
+
+// PATCH /:id — partial update (used by the frontend).
+// Applies low-stock auto-status when quantity changes without an explicit status.
+router.patch('/:id', async (req, res, next) => {
+  try {
+    // Fetch the current item so we can evaluate the auto-status rule.
+    const existing = (await getByUserId(req.user.id))
+      .find((i) => i.id === req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Item not found or access denied' });
+    }
+
+    const { fields, error } = buildUpdateFields(req.body, existing.status);
+    if (error) return res.status(400).json({ error });
+    if (Object.keys(fields).length === 0) {
+      return res.status(400).json({ error: 'No valid fields provided' });
+    }
+
+    const item = await updateItem(req.params.id, req.user.id, fields);
+    if (item === null) {
+      return res.status(404).json({ error: 'Item not found or access denied' });
+    }
+    res.json({ item });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /:id — update an item (kept for backward compatibility)
 router.put('/:id', async (req, res, next) => {
   try {
-    const { name, category, quantity, unit, status } = req.body;
-    const fields = {};
-
-    if (name !== undefined) fields.name = name;
-    if (category !== undefined) {
-      if (!VALID_CATEGORIES.includes(category)) {
-        return res.status(400).json({ error: `category must be one of: ${VALID_CATEGORIES.join(', ')}` });
-      }
-      fields.category = category;
-    }
-    if (quantity !== undefined) {
-      if (isNaN(Number(quantity)) || Number(quantity) <= 0) {
-        return res.status(400).json({ error: 'quantity must be a positive number' });
-      }
-      fields.quantity = quantity;
-    }
-    if (unit !== undefined) fields.unit = unit;
-    if (status !== undefined) {
-      if (!VALID_STATUSES.includes(status)) {
-        return res.status(400).json({ error: `status must be one of: ${VALID_STATUSES.join(', ')}` });
-      }
-      fields.status = status;
-    }
+    const { fields, error } = buildUpdateFields(req.body, undefined);
+    if (error) return res.status(400).json({ error });
 
     const item = await updateItem(req.params.id, req.user.id, fields);
     if (item === null) {
