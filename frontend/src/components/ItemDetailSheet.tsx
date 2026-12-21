@@ -43,6 +43,7 @@ export default function ItemDetailSheet({
   const [quantity, setQuantity] = useState(item.quantity);
   const [unit, setUnit] = useState(item.unit);
   const [status, setStatus] = useState<ItemStatus>(item.status);
+  const [lowStockThreshold, setLowStockThreshold] = useState<number | ''>(item.lowStockThreshold ?? '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   function handleSave() {
@@ -52,6 +53,9 @@ export default function ItemDetailSheet({
     if (quantity !== item.quantity) fields.quantity = quantity;
     if (unit !== item.unit) fields.unit = unit;
     if (status !== item.status) fields.status = status;
+    // Send lowStockThreshold whenever it differs: convert '' (cleared) back to null.
+    const newThreshold = lowStockThreshold === '' ? null : lowStockThreshold;
+    if (newThreshold !== item.lowStockThreshold) fields.lowStockThreshold = newThreshold;
     onSave(fields);
   }
 
@@ -122,6 +126,21 @@ export default function ItemDetailSheet({
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Low Stock Alert
+              <span className="ml-1 font-normal text-gray-400 text-xs">(leave blank to use default)</span>
+            </label>
+            <input
+              type="number"
+              min={0}
+              placeholder="e.g. 2"
+              value={lowStockThreshold}
+              onChange={(e) => setLowStockThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
 
           <div>

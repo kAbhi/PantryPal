@@ -27,6 +27,8 @@ export interface PantryItem {
   quantity: number;
   unit: string;
   status: ItemStatus;
+  /** Items with quantity at or below this value auto-transition to 'running-low'. Null = use system default. */
+  lowStockThreshold: number | null;
   updatedAt: string;
 }
 

@@ -32,7 +32,7 @@ router.get('/', async (req, res, next) => {
 // POST / — add a single item
 router.post('/', async (req, res, next) => {
   try {
-    const { name, category, quantity, unit, status } = req.body;
+    const { name, category, quantity, unit, status, lowStockThreshold } = req.body;
 
     if (!name) {
       return res.status(400).json({ error: 'name is required' });
@@ -49,8 +49,13 @@ router.post('/', async (req, res, next) => {
     if (!VALID_STATUSES.includes(status)) {
       return res.status(400).json({ error: `status must be one of: ${VALID_STATUSES.join(', ')}` });
     }
+    if (lowStockThreshold !== undefined && lowStockThreshold !== null) {
+      if (isNaN(Number(lowStockThreshold)) || Number(lowStockThreshold) < 0) {
+        return res.status(400).json({ error: 'lowStockThreshold must be a non-negative number' });
+      }
+    }
 
-    const item = await addItem(req.user.id, { name, category, quantity, unit, status });
+    const item = await addItem(req.user.id, { name, category, quantity, unit, status, lowStockThreshold });
     res.status(201).json({ item });
   } catch (err) {
     next(err);
@@ -85,17 +90,21 @@ router.post('/bulk', async (req, res, next) => {
 /**
  * Validate and build a fields object from the request body.
  * Returns { fields, error } — error is a string if validation fails, otherwise null.
+ *
  * When quantity is updated and no explicit status is provided, applies the
- * low-stock auto-transition rule:
- *   quantity <= LOW_STOCK_THRESHOLD && current status is 'in-use'  →  status = 'running-low'
- *   quantity >  LOW_STOCK_THRESHOLD && current status is 'running-low' →  status = 'in-use'
- * currentStatus must be passed when quantity is being updated so the rule can
- * evaluate against the item's existing state.
+ * low-stock auto-transition rule using the item's own lowStockThreshold (falling
+ * back to DEFAULT_LOW_STOCK_THRESHOLD when the item has none set):
+ *   qty <= threshold && current status is 'in-use'       → status = 'running-low'
+ *   qty >  threshold && current status is 'running-low'  → status = 'in-use'
+ *
+ * @param {object} body            - request body fields
+ * @param {string|undefined} currentStatus - existing item status (PATCH only)
+ * @param {number|null|undefined}  itemThreshold - existing item.lowStockThreshold
  */
-const LOW_STOCK_THRESHOLD = 2;
+const DEFAULT_LOW_STOCK_THRESHOLD = 2;
 
-function buildUpdateFields(body, currentStatus) {
-  const { name, category, quantity, unit, status } = body;
+function buildUpdateFields(body, currentStatus, itemThreshold) {
+  const { name, category, quantity, unit, status, lowStockThreshold } = body;
   const fields = {};
 
   if (name !== undefined) fields.name = name;
@@ -107,6 +116,13 @@ function buildUpdateFields(body, currentStatus) {
     fields.category = category;
   }
 
+  if (lowStockThreshold !== undefined) {
+    if (lowStockThreshold !== null && (isNaN(Number(lowStockThreshold)) || Number(lowStockThreshold) < 0)) {
+      return { fields: null, error: 'lowStockThreshold must be a non-negative number or null' };
+    }
+    fields.lowStockThreshold = lowStockThreshold !== null ? Number(lowStockThreshold) : null;
+  }
+
   if (quantity !== undefined) {
     if (isNaN(Number(quantity)) || Number(quantity) <= 0) {
       return { fields: null, error: 'quantity must be a positive number' };
@@ -114,11 +130,21 @@ function buildUpdateFields(body, currentStatus) {
     fields.quantity = Number(quantity);
 
     // Auto-transition status when no explicit status override is sent.
+    // Threshold resolution (highest priority first):
+    //  1. If this request explicitly sets lowStockThreshold (including null→clear),
+    //     use fields.lowStockThreshold if non-null, else fall straight to DEFAULT
+    //     (the old stored value is irrelevant once it's being overwritten).
+    //  2. Otherwise use the item's stored threshold if set, else DEFAULT.
     if (status === undefined) {
-      const qty = Number(quantity);
-      if (qty <= LOW_STOCK_THRESHOLD && currentStatus === 'in-use') {
+      const thresholdInRequest = 'lowStockThreshold' in body;
+      const effectiveThreshold =
+        thresholdInRequest
+          ? (fields.lowStockThreshold != null ? fields.lowStockThreshold : DEFAULT_LOW_STOCK_THRESHOLD)
+          : (itemThreshold != null ? itemThreshold : DEFAULT_LOW_STOCK_THRESHOLD);
+      const qty = fields.quantity;
+      if (qty <= effectiveThreshold && currentStatus === 'in-use') {
         fields.status = 'running-low';
-      } else if (qty > LOW_STOCK_THRESHOLD && currentStatus === 'running-low') {
+      } else if (qty > effectiveThreshold && currentStatus === 'running-low') {
         fields.status = 'in-use';
       }
     }
@@ -147,7 +173,7 @@ router.patch('/:id', async (req, res, next) => {
       return res.status(404).json({ error: 'Item not found or access denied' });
     }
 
-    const { fields, error } = buildUpdateFields(req.body, existing.status);
+    const { fields, error } = buildUpdateFields(req.body, existing.status, existing.lowStockThreshold);
     if (error) return res.status(400).json({ error });
     if (Object.keys(fields).length === 0) {
       return res.status(400).json({ error: 'No valid fields provided' });
@@ -166,7 +192,7 @@ router.patch('/:id', async (req, res, next) => {
 // PUT /:id — update an item (kept for backward compatibility)
 router.put('/:id', async (req, res, next) => {
   try {
-    const { fields, error } = buildUpdateFields(req.body, undefined);
+    const { fields, error } = buildUpdateFields(req.body, undefined, undefined);
     if (error) return res.status(400).json({ error });
 
     const item = await updateItem(req.params.id, req.user.id, fields);

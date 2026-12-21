@@ -73,6 +73,7 @@ export default function OnboardingPage() {
           quantity: Number(quantity) || 1,
           unit: unit || 'unit',
           status: 'in-use' as const,
+          lowStockThreshold: null,
         })),
       );
 

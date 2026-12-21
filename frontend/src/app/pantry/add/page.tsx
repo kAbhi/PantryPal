@@ -56,6 +56,7 @@ export default function AddItemPage() {
         quantity: Number(quantity),
         unit: unit.trim(),
         status,
+        lowStockThreshold: null,
       });
       router.push('/pantry');
     } catch (err) {

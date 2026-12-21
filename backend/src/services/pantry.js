@@ -41,10 +41,10 @@ async function getByUserId(userId) {
 /**
  * Add a single pantry item for a user.
  * @param {string} userId
- * @param {{ name: string, category: string, quantity: number|string, unit: string, status: string }} param1
+ * @param {{ name: string, category: string, quantity: number|string, unit: string, status: string, lowStockThreshold?: number|null }} param1
  * @returns {Promise<object>}
  */
-async function addItem(userId, { name, category, quantity, unit, status }) {
+async function addItem(userId, { name, category, quantity, unit, status, lowStockThreshold = null }) {
   const newItem = {
     id: generateId(),
     userId,
@@ -53,6 +53,7 @@ async function addItem(userId, { name, category, quantity, unit, status }) {
     quantity: Number(quantity),
     unit,
     status,
+    lowStockThreshold: lowStockThreshold !== null && lowStockThreshold !== undefined ? Number(lowStockThreshold) : null,
     updatedAt: new Date().toISOString(),
   };
 
@@ -122,6 +123,7 @@ async function bulkAddItems(userId, items) {
     quantity: Number(item.quantity),
     unit: item.unit,
     status: item.status,
+    lowStockThreshold: item.lowStockThreshold != null ? Number(item.lowStockThreshold) : null,
     updatedAt: now,
   }));
 
