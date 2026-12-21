@@ -12,10 +12,11 @@ const pantryRoutes = require('./routes/pantry');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// CORS — allow cross-origin requests from the configured frontend origin.
-// credentials:true is required so the browser sends the HttpOnly auth cookie.
-// The origin is restricted to FRONTEND_URL (never a wildcard) because a wildcard
-// origin is incompatible with credentials and would reject pre-flight requests.
+// CORS — kept for direct API access (curl, testing, non-browser clients).
+// In production the browser never calls Render directly — all /api/* requests
+// are proxied through Next.js rewrites on the Vercel domain, so this header is
+// not exercised by normal frontend traffic. FRONTEND_URL is still set so that
+// direct calls during development or testing are accepted.
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',

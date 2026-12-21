@@ -21,23 +21,26 @@ function signToken(user) {
 }
 
 // HttpOnly cookie read by the backend requireAuth middleware.
+// SameSite=Lax is safe because the frontend proxies all /api/* requests through
+// Next.js rewrites — the browser sees everything as same-origin (vercel.app).
 function setAuthCookie(res, token) {
   res.cookie('token', token, {
     httpOnly: true,
     maxAge: COOKIE_MAX_AGE,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    sameSite: 'lax',
   });
 }
 
-// Readable (non-httpOnly) cookie read by the Next.js Edge middleware on Vercel.
-// Contains the same signed JWT as `token` — tamper-evident but accessible to JS.
+// Readable (non-httpOnly) cookie verified by the Next.js Edge proxy on Vercel.
+// Because API requests are proxied through Next.js, this cookie is stored on
+// vercel.app — making it visible to the Edge proxy for route-guard decisions.
 function setSessionCookie(res, token) {
   res.cookie('session', token, {
     httpOnly: false,
     maxAge: COOKIE_MAX_AGE,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    sameSite: 'lax',
   });
 }
 
@@ -117,8 +120,8 @@ router.post('/login', async (req, res, next) => {
 
 // POST /api/auth/logout
 router.post('/logout', (_req, res) => {
-  res.clearCookie('token',   { httpOnly: true,  secure: isProduction, sameSite: isProduction ? 'none' : 'lax' });
-  res.clearCookie('session', { httpOnly: false, secure: isProduction, sameSite: isProduction ? 'none' : 'lax' });
+  res.clearCookie('token',   { httpOnly: true,  secure: isProduction, sameSite: 'lax' });
+  res.clearCookie('session', { httpOnly: false, secure: isProduction, sameSite: 'lax' });
   return res.status(200).json({ message: 'Logged out successfully' });
 });
 

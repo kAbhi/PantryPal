@@ -1,6 +1,11 @@
 import type { User, PantryItem } from './types';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+// All API requests go to /api/* on the same origin.
+// In production, Next.js rewrites /api/* → the Render backend (see next.config.ts).
+// In local development with no rewrite active (BACKEND_URL unset), you can either:
+//   a) run the backend on port 3001 and rely on the rewrite via BACKEND_URL=http://localhost:3001, or
+//   b) fall back to the absolute dev URL via NEXT_PUBLIC_API_URL for direct calls.
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL : '';
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (res.ok) {
