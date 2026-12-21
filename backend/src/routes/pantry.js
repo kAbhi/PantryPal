@@ -1,6 +1,7 @@
 'use strict';
 
 const { Router } = require('express');
+const jwt = require('jsonwebtoken');
 const requireAuth = require('../middleware/auth');
 const {
   getByUserId,
@@ -67,8 +68,15 @@ router.post('/bulk', async (req, res, next) => {
     }
 
     const createdItems = await bulkAddItems(req.user.id, items);
-    await updateUser(req.user.id, { onboardingComplete: true });
-    res.status(201).json({ items: createdItems, message: 'Pantry setup complete' });
+    const updatedUser = await updateUser(req.user.id, { onboardingComplete: true });
+    // Re-sign the token with onboardingComplete: true so the frontend can
+    // immediately overwrite the session cookie on vercel.app before navigating.
+    const sessionToken = jwt.sign(
+      { id: updatedUser.id, name: updatedUser.name, phone: updatedUser.phone, onboardingComplete: updatedUser.onboardingComplete },
+      process.env.JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+    res.status(201).json({ items: createdItems, sessionToken, message: 'Pantry setup complete' });
   } catch (err) {
     next(err);
   }

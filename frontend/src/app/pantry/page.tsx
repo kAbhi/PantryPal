@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { PantryItem, ItemStatus } from '@/lib/types';
 import { getPantry, updateItem, deleteItem, logout } from '@/lib/api';
+import { clearSessionCookie } from '@/lib/session';
 import ItemCard from '@/components/ItemCard';
 import StatusPicker from '@/components/StatusPicker';
 import ItemDetailSheet from '@/components/ItemDetailSheet';
@@ -82,7 +83,8 @@ export default function PantryPage() {
     try {
       await logout();
     } finally {
-      router.push('/');
+      clearSessionCookie();
+      window.location.href = '/';
     }
   }
 

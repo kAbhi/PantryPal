@@ -20,27 +20,15 @@ function signToken(user) {
   );
 }
 
-// HttpOnly cookie read by the backend requireAuth middleware.
-// SameSite=Lax is safe because the frontend proxies all /api/* requests through
-// Next.js rewrites — the browser sees everything as same-origin (vercel.app).
+// HttpOnly cookie for the Render backend's requireAuth middleware.
+// SameSite=None + Secure is required because the browser sends this cookie
+// to onrender.com from a different origin (vercel.app).
 function setAuthCookie(res, token) {
   res.cookie('token', token, {
     httpOnly: true,
     maxAge: COOKIE_MAX_AGE,
     secure: isProduction,
-    sameSite: 'lax',
-  });
-}
-
-// Readable (non-httpOnly) cookie verified by the Next.js Edge proxy on Vercel.
-// Because API requests are proxied through Next.js, this cookie is stored on
-// vercel.app — making it visible to the Edge proxy for route-guard decisions.
-function setSessionCookie(res, token) {
-  res.cookie('session', token, {
-    httpOnly: false,
-    maxAge: COOKIE_MAX_AGE,
-    secure: isProduction,
-    sameSite: 'lax',
+    sameSite: isProduction ? 'none' : 'lax',
   });
 }
 
@@ -67,9 +55,9 @@ router.post('/register', async (req, res, next) => {
     const user = await createUser({ name, phone, password });
     const token = signToken(user);
     setAuthCookie(res, token);
-    setSessionCookie(res, token);
 
     return res.status(201).json({
+      sessionToken: token,
       user: {
         id: user.id,
         name: user.name,
@@ -103,9 +91,9 @@ router.post('/login', async (req, res, next) => {
 
     const token = signToken(user);
     setAuthCookie(res, token);
-    setSessionCookie(res, token);
 
     return res.status(200).json({
+      sessionToken: token,
       user: {
         id: user.id,
         name: user.name,
@@ -120,8 +108,7 @@ router.post('/login', async (req, res, next) => {
 
 // POST /api/auth/logout
 router.post('/logout', (_req, res) => {
-  res.clearCookie('token',   { httpOnly: true,  secure: isProduction, sameSite: 'lax' });
-  res.clearCookie('session', { httpOnly: false, secure: isProduction, sameSite: 'lax' });
+  res.clearCookie('token', { httpOnly: true, secure: isProduction, sameSite: isProduction ? 'none' : 'lax' });
   return res.status(200).json({ message: 'Logged out successfully' });
 });
 
@@ -149,12 +136,11 @@ router.get('/me', requireAuth, async (req, res, next) => {
 router.post('/complete-onboarding', requireAuth, async (req, res, next) => {
   try {
     const updatedUser = await updateUser(req.user.id, { onboardingComplete: true });
-    // Re-sign and re-set both cookies so the Edge middleware session cookie
-    // immediately reflects onboardingComplete: true without requiring a new login.
+    // Re-sign the token so onboardingComplete: true is reflected immediately.
+    // The frontend writes this as the session cookie on vercel.app.
     const token = signToken(updatedUser);
     setAuthCookie(res, token);
-    setSessionCookie(res, token);
-    return res.status(200).json({ message: 'Onboarding complete' });
+    return res.status(200).json({ sessionToken: token, message: 'Onboarding complete' });
   } catch (err) {
     return next(err);
   }

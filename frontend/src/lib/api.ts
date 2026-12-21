@@ -1,11 +1,11 @@
 import type { User, PantryItem } from './types';
 
-// All API requests go to /api/* on the same origin.
-// In production, Next.js rewrites /api/* → the Render backend (see next.config.ts).
-// In local development with no rewrite active (BACKEND_URL unset), you can either:
-//   a) run the backend on port 3001 and rely on the rewrite via BACKEND_URL=http://localhost:3001, or
-//   b) fall back to the absolute dev URL via NEXT_PUBLIC_API_URL for direct calls.
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL : '';
+// All API requests go directly to the Render backend.
+// NEXT_PUBLIC_API_URL is set to the full Render URL in production.
+// The browser includes credentials (the httpOnly token cookie on onrender.com)
+// on every call; the session cookie is managed separately on the Vercel domain
+// via document.cookie in each page's submit handler.
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (res.ok) {
@@ -21,27 +21,27 @@ export async function register(
   name: string,
   phone: string,
   password: string,
-): Promise<{ user: User }> {
+): Promise<{ user: User; sessionToken: string }> {
   const res = await fetch(`${BASE_URL}/api/auth/register`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, phone, password }),
   });
-  return handleResponse<{ user: User }>(res);
+  return handleResponse<{ user: User; sessionToken: string }>(res);
 }
 
 export async function login(
   phone: string,
   password: string,
-): Promise<{ user: User }> {
+): Promise<{ user: User; sessionToken: string }> {
   const res = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ phone, password }),
   });
-  return handleResponse<{ user: User }>(res);
+  return handleResponse<{ user: User; sessionToken: string }>(res);
 }
 
 export async function logout(): Promise<void> {
@@ -101,22 +101,22 @@ export async function deleteItem(id: string): Promise<void> {
   return handleResponse<void>(res);
 }
 
-export async function completeOnboarding(): Promise<void> {
+export async function completeOnboarding(): Promise<{ sessionToken: string }> {
   const res = await fetch(`${BASE_URL}/api/auth/complete-onboarding`, {
     method: 'POST',
     credentials: 'include',
   });
-  return handleResponse<void>(res);
+  return handleResponse<{ sessionToken: string }>(res);
 }
 
 export async function bulkAddItems(
   items: Array<Omit<PantryItem, 'id' | 'userId' | 'updatedAt'>>,
-): Promise<{ items: PantryItem[] }> {
+): Promise<{ items: PantryItem[]; sessionToken: string }> {
   const res = await fetch(`${BASE_URL}/api/pantry/bulk`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ items }),
   });
-  return handleResponse<{ items: PantryItem[] }>(res);
+  return handleResponse<{ items: PantryItem[]; sessionToken: string }>(res);
 }

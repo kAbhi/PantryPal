@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { register } from '@/lib/api';
+import { writeSessionCookie } from '@/lib/session';
 
 interface FieldErrors {
   name?: string;
@@ -13,8 +13,6 @@ interface FieldErrors {
 }
 
 export default function RegisterPage() {
-  const router = useRouter();
-
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -51,8 +49,9 @@ export default function RegisterPage() {
     if (!validate()) return;
     setLoading(true);
     try {
-      await register(name.trim(), phone.trim(), password);
-      router.push('/onboarding');
+      const { sessionToken } = await register(name.trim(), phone.trim(), password);
+      writeSessionCookie(sessionToken);
+      window.location.href = '/onboarding';
     } catch (err) {
       setApiError(err instanceof Error ? err.message : 'Registration failed');
     } finally {

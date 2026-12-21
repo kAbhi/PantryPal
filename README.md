@@ -133,10 +133,10 @@ The `data/` directory holds the JSON source-of-truth files. They are read and wr
 
 | Variable | Value |
 |---|---|
-| `BACKEND_URL` | Your Render backend URL (e.g. `https://pantrypal-backend.onrender.com`). Used by Next.js rewrites to proxy `/api/*` to Render server-side — **never** exposed to the browser. |
+| `NEXT_PUBLIC_API_URL` | Your Render backend URL (e.g. `https://pantrypal-backend.onrender.com`) |
 | `JWT_SECRET` | **Must be the exact same value** as `JWT_SECRET` on Render — used by the Edge proxy to verify session cookies locally. Never prefix with `NEXT_PUBLIC_`. |
 
-> **How it works:** Next.js rewrites all `/api/*` browser requests to the Render backend transparently. Because the browser only ever talks to `vercel.app`, cookies set by the backend are stored under `vercel.app` — the Edge proxy can read them without any cross-domain issue.
+> **How it works:** The browser calls the Render API directly with `credentials: 'include'` (sending the httpOnly `token` cookie for authentication). After each login/register/onboarding-complete call, the frontend writes the signed `session` JWT directly onto the Vercel domain via `document.cookie`. The Edge proxy (`src/proxy.ts`) reads this Vercel-domain cookie on every protected-route navigation and verifies it locally using `JWT_SECRET` — no network call needed.
 
-> Copy `frontend/.env.example` to `frontend/.env.local` for local development. Set `BACKEND_URL=http://localhost:3001` and `JWT_SECRET=<same value as backend .env>`. Leave `NEXT_PUBLIC_API_URL` empty.
+> Copy `frontend/.env.example` to `frontend/.env.local` for local development. Set `NEXT_PUBLIC_API_URL=http://localhost:3001` and `JWT_SECRET=<same value as backend .env>`.
 

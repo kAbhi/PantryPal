@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ONBOARDING_CATEGORIES } from '@/lib/onboardingData';
 import OnboardingStep from '@/components/OnboardingStep';
 import { bulkAddItems, completeOnboarding } from '@/lib/api';
+import { writeSessionCookie } from '@/lib/session';
 import type { Category } from '@/lib/types';
 
 type CategoryItems = Record<string, { quantity: string; unit: string }>;
@@ -75,13 +76,14 @@ export default function OnboardingPage() {
         })),
       );
 
+      let sessionToken: string;
       if (flatItems.length > 0) {
-        await bulkAddItems(flatItems);
+        ({ sessionToken } = await bulkAddItems(flatItems));
       } else {
-        await completeOnboarding();
+        ({ sessionToken } = await completeOnboarding());
       }
-
-      router.push('/pantry');
+      writeSessionCookie(sessionToken);
+      window.location.href = '/pantry';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       setIsSubmitting(false);

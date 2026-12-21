@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { login } from '@/lib/api';
+import { writeSessionCookie } from '@/lib/session';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,12 +20,11 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const { user } = await login(phone, password);
-      if (user.onboardingComplete === false) {
-        router.push('/onboarding');
-      } else {
-        router.push('/pantry');
-      }
+      const { user, sessionToken } = await login(phone, password);
+      writeSessionCookie(sessionToken);
+      // window.location.href forces a full navigation so the Edge proxy sees
+      // the newly written session cookie on the very first protected-route request.
+      window.location.href = user.onboardingComplete ? '/pantry' : '/onboarding';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed');
     } finally {
